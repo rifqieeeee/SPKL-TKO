@@ -28,14 +28,17 @@ section{display:grid;gap:14px}
 label{display:block;font-weight:600;font-size:15px}
 label small{font-weight:400;color:var(--soft);font-size:14px}
 input,textarea,select{display:block;width:100%;margin-top:4px;min-height:44px;padding:9px 11px;font-weight:400;font-size:16px;line-height:1.4;font-family:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:8px}
-.tk{display:flex;align-items:center;gap:10px}.tk label{flex:1}.du{flex:none;font-size:14px}.pick .du input{display:inline-block;width:62px;height:40px;padding:6px 8px;text-align:right}
+.tk{display:flex;align-items:center;gap:10px}.tk label{flex:1}.du{flex:none;font-size:14px}.pick .du input{margin:0;min-height:0;display:inline-block;width:62px;height:40px;padding:6px 8px;text-align:right}
 input[readonly]{background:color-mix(in srgb,var(--line) 18%,var(--bg));border-style:dashed}textarea{resize:vertical}
 .pick{border:1px solid var(--line);border-radius:8px;background:var(--field)}
 .pick summary{padding:10px 11px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
-fieldset{border:0;margin:0;padding:0 11px 8px}legend{padding:0;font-size:14px;color:var(--soft)}
-.pick label{display:flex;gap:10px;align-items:center;min-height:44px;padding:7px 0;font-weight:400;font-size:16px;line-height:1.35;cursor:pointer}
+.isi{padding:0 11px 8px;display:grid;gap:6px}.man{display:grid;grid-template-columns:minmax(0,1fr) 104px auto;gap:10px;align-items:end;padding-bottom:6px}
+@media(max-width:460px){.man{grid-template-columns:minmax(0,1fr) auto}.man label:first-child{grid-column:1/-1}}
+.err{color:var(--bad);font-size:15px}.err:empty{display:none}.tk .nm{flex:1;overflow-wrap:anywhere}.tk small{white-space:nowrap}
+fieldset{border:0;border-top:1px solid var(--line);margin:4px 0 0;padding:10px 0 0}legend{padding:0 8px 0 0;font-size:14px;color:var(--soft)}
+.pick fieldset label{display:flex;gap:10px;align-items:center;min-height:44px;padding:7px 0;font-weight:400;font-size:16px;line-height:1.35;cursor:pointer}
 .pick small{white-space:nowrap}
-.pick input{flex:none;width:20px;min-height:20px;height:20px;margin:0;accent-color:var(--act)}
+.pick [type=checkbox]{flex:none;width:20px;min-height:20px;height:20px;margin:0;accent-color:var(--act)}
 input[aria-invalid=true]{border:2px solid var(--bad)}
 @media(min-width:1080px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}form{padding-right:32px}}
 </style>
@@ -43,10 +46,10 @@ input[aria-invalid=true]{border:2px solid var(--bad)}
 <main>
 <form id="form" autocomplete="off" novalidate>
 <section><h2>Data TKO</h2><div class="g">
-<label>Nama TKO<input id="nama" data-k="nama"></label>
-<label>NIK<input id="nik" data-k="nik"></label>
-<label>Jabatan<input id="jabatan" data-k="jabatan"></label>
-<label>Satuan kerja<input id="satker" data-k="satker"></label>
+<div style="grid-column:1/-1"><label>Nama TKO<input id="nama" data-k="nama" list="daftar" placeholder="Ketik nama, lalu pilih" aria-describedby="cek"></label><datalist id="daftar"></datalist><p id="cek" class="hint" role="status" style="margin-top:6px"></p></div>
+<label>NIK<input id="nik" data-k="nik" readonly tabindex="-1"></label>
+<label>Jabatan<input id="jabatan" data-k="jabatan" readonly tabindex="-1"></label>
+<label>Satuan kerja<input id="satker" data-k="satker" readonly tabindex="-1"></label>
 </div></section>
 <style>
 .row{border-top:2px solid var(--ink);padding-top:12px;display:grid;gap:12px}
@@ -57,13 +60,13 @@ input[aria-invalid=true]{border:2px solid var(--bad)}
 .hint{font-size:14px;color:var(--soft)}.hint.bad{color:var(--bad)}.hint:empty{display:none}
 .add{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 </style>
-<section><h2>Waktu dan tugas lembur</h2><p class="hint">Centang tugas sesuai urutan pengerjaan, lalu isi jam mulai. Jam selesai dan jumlah jam mengikuti tugas yang dipilih. Durasi tiap tugas bisa diubah. Jam boleh diketik 1730 atau 17:30.</p>
+<section><h2>Waktu dan tugas lembur</h2><p class="hint">Tulis atau centang tugas sesuai urutan pengerjaan, lalu isi jam mulai. Jam selesai dan jumlah jam mengikuti tugas yang dipilih. Durasi tiap tugas bisa diubah. Jam boleh diketik 1730 atau 17:30.</p>
 <div id="rows" class="g" style="grid-template-columns:minmax(0,1fr);gap:22px"></div>
 <div class="add"><button type="button" id="add">Tambah hari lembur</button><b id="total"></b></div></section>
-<section><h2>Nama penanda tangan</h2><p class="hint">Nama TKO mengikuti isian di atas. Supervisor sudah tetap.</p><div class="g">
+<section><h2>Nama penanda tangan</h2><p class="hint">Nama TKO mengikuti Data TKO. Supervisor yang dikosongkan tercetak sebagai titik-titik.</p><div class="g">
 <label>Mengetahui<select id="user" data-k="user"></select></label>
-<label>TKO pelaksana lembur<input id="tko" data-k="tko"></label>
-<label>Supervisor PT.SIM<input id="spv" readonly></label>
+<label>TKO pelaksana lembur<input id="tko" readonly tabindex="-1"></label>
+<label>Supervisor PT.SIM <small>(opsional)</small><input id="spv" data-k="spv"></label>
 </div></section>
 </form>
 <style>
@@ -89,5 +92,7 @@ aside{background:var(--side);padding:26px 16px}
 </div></aside>
 </main>
 <script src="jspdf.umd.min.js"></script>
+<script src="data-pegawai.js"></script>
+<script src="pengaturan.js"></script>
 <script src="spkl.js"></script>
 </body></html>
