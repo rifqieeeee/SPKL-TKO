@@ -22,6 +22,8 @@ const NOTES=['Proses penandatanganan SPKL oleh pemberi Tugas (minimal Asisten Ma
 const newRow=()=>({tgl:'',masuk:'',mulai:'',tugas:[],urgensi:'',pemberi:'',jabpemberi:''});
 const blank=()=>({nama:'',nik:'',jabatan:'',satker:'',user:'',tko:'',rows:[newRow()]});
 let S=blank(),before=null;
+/* T menyimpan TTD selama halaman terbuka saja (tidak ditulis ke penyimpanan browser): kunci -> {src,w,h} */
+let T={},potret='',tahap='isi',buka='',pesan={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 /* ---- hitungan ---- */
@@ -51,6 +53,8 @@ function susun(){
   const text=(s,x,y,f={})=>{if(!s)return;const w=lebar(s,f.b,f.i,f.z);if(f.c)x-=w/2;o.push({k:'t',s,x,y,w,z:f.z||9,b:f.b,i:f.i})};
   const line=(x1,y1,x2,y2)=>o.push({k:'l',x1,y1,x2,y2});
   const muat=(s,x,y,w,f={})=>{s=bersih(s);let z=9;while(z>6&&lebar(s,f.b,f.i,z)>w)z-=.25;text(s,x,y,{...f,z})};
+  /* TTD diperkecil sesuai ruang dan diletakkan di tengah */
+  const cap=(t,x,y,w,h)=>{const k=Math.min(w/t.w,h/t.h),a=t.w*k,b=t.h*k;o.push({k:'i',src:t.src,x:x+(w-a)/2,y:y+(h-b)/2,w:a,h:b})};
   const page=()=>{o=[];pages.push(o)};
   const cw=[23.9,45.5,71,49.6,37.8,42.6,42.5,198.5,141.8,134],X=[L];cw.forEach(w=>X.push(X[X.length-1]+w));
   const R=X[10],mid=i=>(X[i]+X[i+1])/2;
@@ -66,8 +70,8 @@ function susun(){
   };
   page();
   o.push({k:'i',x:33,y:18,w:36.3,h:57});
-  const T='SURAT PERINTAH KERJA LEMBUR (SPKL)',tw=lebar(T,1,0,11);
-  text(T,W/2,50,{b:1,c:1,z:11});line(W/2-tw/2,52,W/2+tw/2,52);
+  const JUDUL='SURAT PERINTAH KERJA LEMBUR (SPKL)',tw=lebar(JUDUL,1,0,11);
+  text(JUDUL,W/2,50,{b:1,c:1,z:11});line(W/2-tw/2,52,W/2+tw/2,52);
   [['Nama TKO',S.nama],['NIK',S.nik],['Jabatan',S.jabatan],['Satuan Kerja',S.satker]].forEach(([a,v],n)=>{const q=92+n*14;text(a,L,q);text(':',95,q);muat(v,104,q,600)});
   y=148;head();
   const rows=S.rows.filter(r=>!kosong(r));if(!rows.length)rows.push(newRow());
@@ -96,6 +100,7 @@ function susun(){
   text('Mengetahui,',m(0),y+9,{b:1,c:1});muat(MENGETAHUI.find(v=>v[0]===S.user)?.[1]||'(diisikan oleh user)',m(0),y+21,A[1]-A[0]-10,{b:1,c:1});text('TKO Pelaksana Lembur',m(1),y+15,{b:1,c:1});
   text('Diterima oleh,',m(2),y+9,{b:1,c:1});text('Supervisor PT.SIM',m(2),y+21,{b:1,c:1});
   [S.user,S.tko||S.nama,SUPERVISOR].forEach((v,n)=>muat(v.trim()?'( '+v.trim()+' )':'('+'.'.repeat(46)+')',m(n),b-12,A[n+1]-A[n]-10,{c:1}));
+  if(T.tko)cap(T.tko,A[1]+12,y+28,A[2]-A[1]-24,68);
   let q=y+9;text('Keterangan:',496,q,{i:1});q+=11;
   nl.forEach((ls,n)=>{text((n+1)+'.',496,q,{i:1});ls.forEach(s=>{
     /* tanda >= tidak ada di font standar PDF: digambar sebagai > bergaris bawah */
@@ -105,13 +110,13 @@ function susun(){
   if(pages.length>1)pages.forEach((g,n)=>{o=g;const s='Halaman '+(n+1)+' dari '+pages.length;text(s,R-lebar(s,0,0,8),H-12,{z:8})});
   return pages;
 }
-const svg=(ops,n)=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pratinjau SPKL halaman ${n+1}" font-family="Arial,Helvetica,'Liberation Sans',sans-serif" fill="#000">`+ops.map(p=>p.k==='l'?`<path d="M${p.x1} ${p.y1}L${p.x2} ${p.y2}" stroke="#000" stroke-width=".7"/>`:p.k==='i'?`<image href="${LOGO}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"/>`:`<text x="${p.x}" y="${p.y}" font-size="${p.z}"${p.b?' font-weight="700"':''}${p.i?' font-style="italic"':''}${p.s.trim().length>1?` textLength="${p.w}" lengthAdjust="spacingAndGlyphs"`:''}>${esc(p.s)}</text>`).join('')+'</svg>';
+const svg=(ops,n)=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pratinjau SPKL halaman ${n+1}" font-family="Arial,Helvetica,'Liberation Sans',sans-serif" fill="#000">`+ops.map(p=>p.k==='l'?`<path d="M${p.x1} ${p.y1}L${p.x2} ${p.y2}" stroke="#000" stroke-width=".7"/>`:p.k==='i'?`<image href="${p.src||LOGO}" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}"/>`:`<text x="${p.x}" y="${p.y}" font-size="${p.z}"${p.b?' font-weight="700"':''}${p.i?' font-style="italic"':''}${p.s.trim().length>1?` textLength="${p.w}" lengthAdjust="spacingAndGlyphs"`:''}>${esc(p.s)}</text>`).join('')+'</svg>';
 function pdf(){
   const d=new jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4',compress:true});
   d.setProperties({title:'Surat Perintah Kerja Lembur (SPKL)',subject:bersih(S.nama)});d.setLineWidth(.6);
   susun().forEach((ops,n)=>{if(n)d.addPage();ops.forEach(p=>{
     if(p.k==='l')d.line(p.x1,p.y1,p.x2,p.y2);
-    else if(p.k==='i')d.addImage(LOGO,'PNG',p.x,p.y,p.w,p.h);
+    else if(p.k==='i')d.addImage(p.src||LOGO,'PNG',p.x,p.y,p.w,p.h,p.src?'ttd'+Object.values(T).findIndex(t=>t.src===p.src):'logo','FAST');
     else{d.setFont('helvetica',gaya(p.b,p.i));d.setFontSize(p.z);d.text(p.s,p.x,p.y)}})});
   return d.output('blob');
 }
@@ -133,12 +138,71 @@ function drawRows(){
     <div class="g">${f('pemberi','Nama pemberi tugas/penanggung jawab')}${f('jabpemberi','Jabatan pemberi tugas')}</div></div>`}).join('');
 }
 function kurang(){
-  const m=[];[['nama','Nama TKO'],['nik','NIK'],['jabatan','Jabatan'],['satker','Satuan kerja']].forEach(([k,l])=>S[k].trim()||m.push(l));
-  const isi=S.rows.filter(r=>!kosong(r));if(!isi.length)m.push('Data lembur');
-  S.rows.forEach((r,i)=>{if(kosong(r))return;const a=[['tgl','tanggal'],['masuk','jam masuk'],['mulai','jam mulai'],['tugas','uraian tugas'],['urgensi','urgensi'],['pemberi','nama pemberi tugas'],['jabpemberi','jabatan pemberi tugas']].filter(([k])=>!r[k].length).map(x=>x[1]);if(a.length)m.push(`Lembur ${i+1} (${a.join(', ')})`)});if(!S.user)m.push('Mengetahui');
-  return m;
+  const m=[];let id='';const add=(t,x)=>{m.push(t);id=id||x};
+  [['nama','Nama TKO'],['nik','NIK'],['jabatan','Jabatan'],['satker','Satuan kerja']].forEach(([k,l])=>S[k].trim()||add(l,k));
+  if(S.rows.every(kosong))add('Data lembur','sum-0');
+  S.rows.forEach((r,i)=>{if(kosong(r))return;
+    const a=[['tugas','uraian tugas'],['urgensi','urgensi'],['tgl','tanggal'],['masuk','jam masuk'],['mulai','jam mulai'],['pemberi','nama pemberi tugas'],['jabpemberi','jabatan pemberi tugas']].filter(([k])=>k==='tugas'?!r.tugas.length||r.tugas.some(t=>!mnt(t.d)):k==='masuk'||k==='mulai'?jam(r[k])===null:!r[k].trim());
+    if(a.length)add(`Lembur ${i+1} (${a.map(x=>x[1]).join(', ')})`,(a[0][0]==='tugas'?'sum':a[0][0])+'-'+i)});
+  if(!S.user)add('Mengetahui','user');
+  return{m,id};
 }
+
+/* ---- tanda tangan ---- */
+/* hanya TKO yang TTD di form; kolom lain dibiarkan kosong untuk TTD setelah dicetak */
+const penanda=()=>[{k:'tko',peran:'TKO pelaksana lembur',nama:S.tko.trim()||S.nama}];
+function drawSlots(){
+  $('slots').innerHTML=penanda().map((p,i)=>{const t=T[p.k],b=(a,l,c='')=>`<button type="button" class="${c}" data-a="${a}" data-i="${i}">${l}</button>`;
+    return `<div class="sg"><h3>${esc(p.nama)}<br><small class="hint">${esc(p.peran)}</small></h3>`+
+    (t?`<img src="${t.src}" alt="TTD ${esc(p.nama)}"><div class="acts">${b('hapus','Hapus TTD')}</div>`:buka===p.k?`<canvas id="pad" width="1000" height="400" aria-label="Area gambar TTD ${esc(p.nama)}"></canvas><div class="acts">${b('simpan','Pakai TTD ini','main')}${b('ulang','Ulangi')}${b('batal','Batal')}</div>`:`<div class="acts">${b('gambar','Gambar TTD')}${b('upload','Upload TTD')}</div>`)+
+    `<p class="err" role="alert">${esc(pesan[p.k]||'')}</p></div>`}).join('');
+  if($('pad')){siapPad($('pad'));$('pad').closest('.sg').scrollIntoView({block:'nearest'})}
+}
+function siapPad(c){
+  const g=c.getContext('2d');g.lineCap=g.lineJoin='round';g.strokeStyle=g.fillStyle='#111';g.lineWidth=6;let a=null,t=null;
+  const at=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]};
+  c.onpointerdown=e=>{if(!e.isPrimary||e.button)return;e.preventDefault();c.setPointerCapture(e.pointerId);a=t=at(e);g.beginPath();g.arc(a[0],a[1],3,0,7);g.fill()};
+  c.onpointermove=e=>{if(!a)return;for(const v of(e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e])){const p=at(v),m=[(a[0]+p[0])/2,(a[1]+p[1])/2];g.beginPath();g.moveTo(...t);g.quadraticCurveTo(...a,...m);g.stroke();a=p;t=m}};
+  c.onpointerup=c.onpointercancel=()=>{if(a){g.beginPath();g.moveTo(...t);g.lineTo(...a);g.stroke()}a=null};
+}
+/* buang tepi kosong; null bila tidak ada goresan */
+function pangkas(c){
+  const g=c.getContext('2d'),W=c.width,H=c.height,d=g.getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>60){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1-x0<12&&y1-y0<12)return null;
+  x0=Math.max(0,x0-4);y0=Math.max(0,y0-4);x1=Math.min(W-1,x1+4);y1=Math.min(H-1,y1+4);
+  const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,-x0,-y0);return{src:o.toDataURL('image/png'),w:o.width,h:o.height};
+}
+/* foto TTD: kertas dibuat transparan memakai terang kertas di sekitar tiap titik, jadi bayangan ikut hilang */
+function bersihkan(img){
+  const k=Math.min(1,900/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas'),W=c.width=Math.max(1,Math.round(img.naturalWidth*k)),H=c.height=Math.max(1,Math.round(img.naturalHeight*k)),g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(img,0,0,W,H);const im=g.getImageData(0,0,W,H),d=im.data;let tembus=0;for(let i=3;i<d.length;i+=4)if(d[i]<200)tembus++;
+  if(tembus<W*H*.05){
+    const B=Math.max(24,Math.round(Math.max(W,H)/14)),nx=Math.ceil(W/B),ny=Math.ceil(H/B),bg=[],L=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
+    for(let v=0;v<ny;v++)for(let u=0;u<nx;u++){const a=[];for(let y=v*B;y<Math.min(H,v*B+B);y+=2)for(let x=u*B;x<Math.min(W,u*B+B);x+=2)a.push(L((y*W+x)*4));a.sort((p,q)=>p-q);bg.push(a[Math.floor(a.length*.8)]||255)}
+    const G=(u,v)=>bg[Math.max(0,Math.min(ny-1,v))*nx+Math.max(0,Math.min(nx-1,u))];
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,fx=x/B-.5,fy=y/B-.5,u=Math.floor(fx),v=Math.floor(fy),p=fx-u,q=fy-v,b=Math.max(30,(G(u,v)*(1-p)+G(u+1,v)*p)*(1-q)+(G(u,v+1)*(1-p)+G(u+1,v+1)*p)*q);d[i+3]=255*Math.max(0,Math.min(1,((b-L(i))/b-.14)/.22))}
+    g.putImageData(im,0,0);
+  }
+  return pangkas(c);
+}
+let tujuan='';
+$('slots').addEventListener('click',e=>{const{a,i}=e.target.dataset;if(!a)return;const k=penanda()[i].k;pesan={};
+  if(a==='upload'){tujuan=k;$('berkas').value='';$('berkas').click();return}
+  if(a==='ulang'){const c=$('pad');c.getContext('2d').clearRect(0,0,c.width,c.height);return}
+  if(a==='simpan'){const t=pangkas($('pad'));if(!t){e.target.closest('.sg').querySelector('.err').textContent='TTD belum digambar.';return}T[k]=t;buka=''}
+  if(a==='gambar')buka=k;if(a==='batal')buka='';if(a==='hapus')delete T[k];
+  drawSlots();refresh()});
+$('berkas').onchange=e=>{const f=e.target.files[0],k=tujuan;if(!f)return;const u=URL.createObjectURL(f),img=new Image();pesan={};
+  const gagal=t=>{pesan={[k]:t};drawSlots()};
+  img.onerror=()=>{URL.revokeObjectURL(u);gagal('Gambar tidak bisa dibuka. Pakai file PNG atau JPG.')};
+  img.onload=()=>{let t=null;try{t=bersihkan(img)}catch(x){console.error(x)}URL.revokeObjectURL(u);if(!t)return gagal('TTD tidak terbaca di gambar ini. Coba foto yang lebih terang di kertas polos.');T[k]=t;if(buka===k)buka='';drawSlots();refresh()};
+  img.src=u};
+function pindah(t){tahap=t;buka='';pesan={};const y=t==='ttd';$('form').hidden=$('next').hidden=$('fresh').hidden=$('clear').hidden=$('info').hidden=y;$('ttd').hidden=$('dl').hidden=$('back').hidden=!y;$('undo').hidden=true;$('msg').textContent='';if(y)drawSlots();refresh();scrollTo(0,0);if(y)$('ttdh').focus({preventScroll:true})}
+$('next').onclick=()=>{const{m,id}=kurang();if(m.length){$('msg').textContent='Lengkapi dulu data yang belum diisi.';$(id).focus();return}pindah('ttd')};
+$('back').onclick=()=>pindah('isi');
 function refresh(){
+  const kini=JSON.stringify(S);if(kini!==potret&&Object.keys(T).length){T={};$('msg').textContent='Isian berubah, jadi TTD sebelumnya dihapus. Silakan TTD lagi.'}potret=kini;
   S.rows.forEach((r,i)=>{const[n,bad]=catatan(r),e=$('note-'+i);e.textContent=n;e.className='hint'+(bad?' bad':'');$('hari-'+i).textContent=r.tgl?', '+hari(r.tgl):'';
     ['masuk','mulai'].forEach(k=>$(k+'-'+i).setAttribute('aria-invalid',!!r[k]&&jam(r[k])===null&&document.activeElement!==$(k+'-'+i)));
     $('sum-'+i).textContent=r.tugas.length?'Uraian tugas: '+r.tugas.length+' dipilih, '+(jumlah(r)||0)+' jam':'Uraian tugas: belum dipilih';
@@ -146,9 +210,9 @@ function refresh(){
     $('selesai-'+i).value=selesai(r);$('jumlah-'+i).value=jumlah(r)});
   $('tko').placeholder=S.nama||'';
   const t=S.rows.reduce((a,r)=>a+(parseFloat(jumlah(r).replace(',','.'))||0),0);$('total').textContent=t?'Total '+angka(t)+' jam':'';
-  const m=kurang();$('miss').textContent=m.length?'Belum diisi: '+m.join('; ')+'.':'Semua data sudah terisi.';
+  const y=tahap==='ttd',m=y?penanda().filter(p=>!T[p.k]).map(p=>p.nama):kurang().m;$('miss').textContent=y?(m.length?'TKO belum TTD.':'TKO sudah TTD.'):m.length?'Belum diisi: '+m.join('; ')+'.':'Semua data sudah terisi.';
   if(ukur)$('pages').innerHTML=susun().map(svg).join('');
-  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
+  try{localStorage.setItem(KEY,kini)}catch{}
 }
 $('user').innerHTML='<option value="">Pilih nama</option>'+MENGETAHUI.map(([n,j])=>`<option value="${esc(n)}">${esc(n)} - ${esc(j)}</option>`).join('');$('spv').value=SUPERVISOR;
 function all(){document.querySelectorAll('[data-k]').forEach(e=>e.value=S[e.dataset.k]);drawRows();refresh()}
@@ -176,7 +240,7 @@ $('dl').onclick=()=>{
   }catch(e){console.error(e);$('msg').textContent='PDF belum terunduh. Coba tekan Unduh PDF sekali lagi.'}
   finally{b.disabled=false}
 };
-if(window.jspdf)ukur=new jspdf.jsPDF({unit:'pt'});else{$('dl').disabled=true;$('msg').textContent='Komponen PDF gagal dimuat. Pastikan jspdf.umd.min.js ada di folder yang sama dengan index.html.'}
+if(window.jspdf)ukur=new jspdf.jsPDF({unit:'pt'});else{$('dl').disabled=$('next').disabled=true;$('msg').textContent='Komponen PDF gagal dimuat. Pastikan jspdf.umd.min.js ada di folder yang sama dengan index.html.'}
 const pakai=d=>{if(d&&Array.isArray(d.rows)&&d.rows.length){
   S=blank();for(const k in S)if(k!=='rows'&&typeof d[k]==='string')S[k]=d[k];
   if(!MENGETAHUI.some(v=>v[0]===S.user))S.user='';

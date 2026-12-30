@@ -39,7 +39,7 @@ fieldset{border:0;margin:0;padding:0 11px 8px}legend{padding:0;font-size:14px;co
 input[aria-invalid=true]{border:2px solid var(--bad)}
 @media(min-width:1080px){main{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}form{padding-right:32px}}
 </style>
-<header><h1>Surat Perintah Kerja Lembur</h1><p>Isi formnya, periksa pratinjau, lalu unduh PDF untuk ditandatangani.</p></header>
+<header><h1>Surat Perintah Kerja Lembur</h1><p>Isi data, lanjut tanda tangan, lalu unduh PDF.</p></header>
 <main>
 <form id="form" autocomplete="off" novalidate>
 <section><h2>Data TKO</h2><div class="g">
@@ -67,6 +67,14 @@ input[aria-invalid=true]{border:2px solid var(--bad)}
 </div></section>
 </form>
 <style>
+#ttd{padding:26px 16px;display:grid;gap:18px;align-content:start}@media(min-width:1080px){#ttd{padding-right:32px}}
+.sg{border-top:2px solid var(--ink);padding-top:12px;display:grid;gap:10px}.sg h3{font-size:17px}
+.sg canvas,.sg img{display:block;width:100%;background:#fff;border:1px solid var(--line);border-radius:8px}
+.sg canvas{aspect-ratio:5/2;touch-action:none;cursor:crosshair}.sg img{height:130px;object-fit:contain;padding:10px}
+.err{color:var(--bad);font-size:15px}.err:empty{display:none}
+</style>
+<div id="ttd" hidden><h2 id="ttdh" tabindex="-1">Tanda tangan</h2><p class="hint">Gambar langsung di layar atau upload foto TTD. Kolom TTD lainnya dibiarkan kosong di PDF.</p><div id="slots" style="display:grid;gap:22px"></div><input type="file" id="berkas" accept="image/png,image/jpeg,image/webp" hidden></div>
+<style>
 aside{background:var(--side);padding:26px 16px}
 .st{display:grid;gap:14px}
 #pages{display:grid;gap:14px}#pages svg{display:block;width:100%;height:auto;background:#fff;box-shadow:0 2px 12px #0003}
@@ -75,9 +83,9 @@ aside{background:var(--side);padding:26px 16px}
 </style>
 <aside><div class="st"><h2>Pratinjau surat</h2><div id="pages"></div>
 <p id="miss"></p>
-<div class="acts"><button type="button" class="main" id="dl">Unduh PDF</button><button type="button" id="fresh">SPKL baru</button><button type="button" class="link" id="clear">Kosongkan semua</button></div>
+<div class="acts"><button type="button" class="main" id="next">Lanjut TTD</button><button type="button" class="main" id="dl" hidden>Unduh PDF</button><button type="button" id="back" hidden>Kembali ke isian</button><button type="button" id="fresh">SPKL baru</button><button type="button" class="link" id="clear">Kosongkan semua</button></div>
 <p id="msg" role="status"></p><button type="button" id="undo" hidden>Urungkan</button>
-<p class="hint">“SPKL baru” hanya menghapus isian lembur; data TKO dan penanda tangan tetap. Isian tersimpan di browser ini saja.</p>
+<p class="hint" id="info">“SPKL baru” hanya menghapus isian lembur; data TKO dan penanda tangan tetap. Isian tersimpan di browser ini saja.</p>
 </div></aside>
 </main>
 <script src="jspdf.umd.min.js"></script>
